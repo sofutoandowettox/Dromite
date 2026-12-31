@@ -6,7 +6,7 @@ local=root/'.local'
 bt=Path(os.environ['LOCALAPPDATA'])/'Android/Sdk/build-tools/36.0.0'
 src=Path(sys.argv[1])
 dst=local/sys.argv[2]
-ref=local/'Dromite-0.16-arm64.apk'
+ref=local/'Dromite-0.17-arm64.apk'
 if dst.resolve().parent != local.resolve() or dst.resolve() in (ref.resolve(),src.resolve()) or dst.suffix!='.apk':
     raise SystemExit('Specify a separate local APK output')
 def run(tool,*args):
@@ -26,4 +26,4 @@ run('apksigner.bat','sign','--ks',Path.home()/'.android/debug.keystore','--ks-ke
     '--ks-pass','pass:android','--out',dst,src)
 if verify(dst)!=cert:raise SystemExit('Signer mismatch')
 run('zipalign.exe','-c','-P','16','4',dst)
-print(pkg,version,'same certificate as 0.16, alignment verified',dst)
+print(pkg,version,'same certificate as 0.17, alignment verified',dst)

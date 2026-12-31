@@ -1,9 +1,39 @@
-# Dromite 0.17 for Android ARM64
+# Dromite 0.18 for Android ARM64
 
 This Chromium 153.0.8010.37 fork uses the application ID org.dromite.browser.
 Cr Labs (org.cromite.express) and Dromite use separate profiles. The local
 build uses the same developer key. The source APK emitted directly by
 Chromium uses a different signer. Use the packaged APK for local installs.
+
+## Dromite Pulse
+
+Open Settings → Dromite Pulse. Balanced is the default. Eligible hidden
+regular tabs can freeze after 15 minutes, or 5 minutes with Android Battery
+Saver active. Saver uses 5 minutes. Performance stops the Pulse scheduler
+and releases its own freezes. Chromium and Android retain their own policies.
+
+Checks run in batches of 12 while a regular tabbed activity is resumed.
+The first pass starts after 12 seconds, then about once a minute. Pulse
+uses the Chromium performance graph and proactive discard eligibility
+checks. Pinned tabs, media, capture, WebRTC, edited forms, postbacks,
+related windows and active locks are among the exclusions. Android
+automatically thaws visible pages. The bridge avoids Cromite's broader
+WebContents Java freeze path, which also stops service workers.
+
+Unloading is opt-in. Under system memory pressure, Pulse probes one of
+its frozen tabs per pass. The pressure flag or available memory at most
+125% of the Android low-memory threshold triggers a check. A candidate
+must have been hidden for 30 minutes and use at least 96 MiB of estimated
+private memory. The callback rechecks ownership, WebContents identity,
+visibility, activity, page guards and pressure. A discarded page will
+reload and can lose unsaved state not detected by Chromium.
+
+The panel lists normal tabs in batches of eight. Tap a tab to request
+a private-memory estimate from Chromium. A dash means no estimate is
+available. No tab titles, URLs or measurements are saved by Pulse.
+Run python3 expressive/native/tests/pulse.py inside CrLabsAndroid after
+apply-ui.py. The scheduler test uses a host JVM with simulated time,
+pressure and JNI. It does not measure phone performance.
 
 ## Home and menus
 
@@ -186,13 +216,13 @@ For a first build use the Chromium output at
 `/work/chromium/src/out/CrLabs/apks/ChromePublic.apk` on a separate test
 device or Android profile without Dromite installed. You can sign your own
 copy with your own Android key. Keep it for subsequent upgrades. The
-maintainer's private key and the 0.16 reference build are not in Git.
+maintainer's private key and the 0.17 reference build are not in Git.
 
 The following step is for the maintainer's existing checkout only.
 On Windows run `pwsh -File expressive/native/package-ui.ps1` after a successful
 build. This exports ChromePublic.apk from CrLabsAndroid and signs a new copy
-at .local/Dromite-0.17-arm64.apk. It verifies the package, version, certificate
-digest and 16 KiB zip alignment. The local 0.16 APK provides the signing and provider baseline. check-ui.py checks layouts and classes, icons,
+at .local/Dromite-0.18-arm64.apk. It verifies the package, version, certificate
+digest and 16 KiB zip alignment. The local 0.17 APK provides the signing and provider baseline. check-ui.py checks layouts and classes, icons,
 preferences and filter keys. These checks do not establish device behavior.
 Keep the keystore private. The public 0.17 artifact is a development preview.
 

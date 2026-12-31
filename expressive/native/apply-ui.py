@@ -61,6 +61,12 @@ def settings():
         android:order="65"
         android:title="Personalization"/>
 </PreferenceScreen>''')
+    if 'android:key="dromite_pulse"' not in xml:
+        xml=xml.replace('</PreferenceScreen>', '''    <org.chromium.components.browser_ui.settings.ChromeBasePreference
+        android:key="dromite_pulse"
+        android:order="66"
+        android:title="Dromite Pulse"/>
+</PreferenceScreen>''')
     order = {k:10*i for i,k in enumerate([k for group,_,items in groups for k in [group,*items.split()]],1)}
     titles = {k:title for k,title,_ in groups}
     def update(m):
@@ -120,6 +126,8 @@ after(main,'SettingsUtils.addPreferencesFromResource(this, R.xml.main_preference
       'mDromiteImport.bind(findPreference("dromite_filters"));')
 after(main,'mDromiteImport.bind(findPreference("dromite_filters"));',
       'org.chromium.chrome.browser.expressive.StylePanel.bind(findPreference("dromite_style"));')
+after(main,'org.chromium.chrome.browser.expressive.StylePanel.bind(findPreference("dromite_style"));',
+      'org.chromium.chrome.browser.expressive.PulsePanel.bind(findPreference("dromite_pulse"));')
 for path, entries in layouts.items():
     layout(src/path,*entries)
 settings()
@@ -133,4 +141,6 @@ from dromite_actions import install as install_actions
 install_actions(src, put)
 from dromite_feedback import install as install_feedback
 install_feedback(src, put)
+from dromite_pulse import install as install_pulse
+install_pulse(src, put)
 print('Installed',len(files),'Java sources,',len(layouts),'layouts and main preferences',flush=True)

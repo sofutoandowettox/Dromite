@@ -1,0 +1,53 @@
+// Pulse checks and actions run together on Chromium's UI thread.
+// Keep in sync with Pulse.java. 0 inspect, 1 freeze, 2 thaw, 3 discard check.
+static int32_t JNI_AboutSettingsBridge_PulsePage(
+    JNIEnv*, content::WebContents* contents, int32_t action, int32_t minutes) {
+  namespace pm = performance_manager;
+  using Policy = pm::policies::DiscardEligibilityPolicy;
+  if (!contents || contents->IsBeingDestroyed() ||
+      contents->GetVisibility() != content::Visibility::HIDDEN ||
+      !pm::PerformanceManager::IsAvailable()) {
+    return 0;
+  }
+  if (contents->WasDiscarded()) return 4;
+  if (action == 2) {
+    contents->SetPageFrozen(false);
+    return 0;
+  }
+  auto page = pm::PerformanceManager::GetPrimaryPageNodeForWebContents(contents);
+  if (!page || page->IsOffTheRecord() || page->IsVisible() ||
+      page->IsFocused() || !page->GetPrimaryMainFrameNode()) return 0;
+  bool frozen = page->GetLifecycleState() == pm::PageNode::LifecycleState::kFrozen;
+  if (action == 0) return frozen ? 2 : 1;
+  if ((action != 1 && action != 3) || minutes < 1 ||
+      page->GetLastVisibilityChangeTime().is_null() ||
+      base::TimeTicks::Now() - page->GetLastVisibilityChangeTime() < base::Minutes(minutes) ||
+      !contents->GetLastCommittedURL().SchemeIsHTTPOrHTTPS() ||
+      contents->IsCrashed() || contents->IsLoading() ||
+      !contents->IsDocumentOnLoadCompletedInPrimaryMainFrame() ||
+      contents->GetController().GetPendingEntry() ||
+      contents->GetCurrentlyPlayingVideoCount() || contents->IsCurrentlyAudible() ||
+      contents->HasPictureInPictureVideo() || contents->HasPictureInPictureDocument() ||
+      contents->IsBeingCaptured() || page->UsesWebRTC() ||
+      page->IsHoldingWebLock() || page->IsHoldingBlockingIndexedDBLock() ||
+      page->HadFormInteraction() || page->HadUserEdits() ||
+      page->GetTimeSinceLastAudibleChange().value_or(base::TimeDelta::Max()) <
+          base::Minutes(5) ||
+      contents->GetSiteInstance()->GetRelatedActiveContentsCount() > 1) return 0;
+  const auto* entry = contents->GetController().GetLastCommittedEntry();
+  if (!entry || entry->GetHasPostData()) return 0;
+  auto* policy = Policy::GetFromGraph(page->GetGraph());
+  if (!policy ||
+      policy->CanDiscardWithCustomRecentVisibilityWindow(
+          page.get(), Policy::DiscardReason::PROACTIVE, base::Minutes(minutes)) !=
+          pm::policies::CanDiscardResult::kEligible) return 0;
+  if (action == 3) {
+    return frozen && base::FeatureList::IsEnabled(features::kWebContentsDiscard) &&
+           !contents->NeedToFireBeforeUnloadOrUnloadEvents() ? 3 : 0;
+  }
+  if (frozen) return 2;
+  // Cromite's Java WebContents.setPageFrozen also shuts down service workers
+  // across storage partitions. Only change the targeted page here.
+  contents->SetPageFrozen(true);
+  return 1;
+}

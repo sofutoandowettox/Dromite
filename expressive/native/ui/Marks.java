@@ -36,7 +36,7 @@ final class Marks {
             GROUP = 24,
             LANGUAGE = 25,
             BRANCH = 26, DOCUMENT = 27, TRACKER = 28, TRASH = 29,
-            TABS = 30, ADDRESS = 31, HANDOFF = 32, PALETTE = 33, PREVIOUS = 34, NEXT = 35, EXIT = 36, FOLDER = 37, TOOLS = 38;
+            TABS = 30, ADDRESS = 31, HANDOFF = 32, PALETTE = 33, PREVIOUS = 34, NEXT = 35, EXIT = 36, FOLDER = 37, TOOLS = 38, PULSE = 39;
 
     private static void line(Canvas c, Paint p, float... a) {
         Path path = new Path();
@@ -84,6 +84,9 @@ final class Marks {
         p.setStrokeJoin(Paint.Join.ROUND);
         p.setStrokeWidth(2.1f);
         switch (kind) {
+            case PULSE:
+                line(c, p, 2, 13, 6, 13, 9, 4, 14, 20, 17, 10, 19, 13, 22, 13);
+                break;
             case PREVIOUS:
                 line(c, p, 5, 15, 12, 8, 19, 15);
                 break;

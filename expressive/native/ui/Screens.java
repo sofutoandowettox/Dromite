@@ -126,6 +126,7 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
             t = new Theme(root);
             Theme.watch(refresh);
             labels.put(t.ru ? "Персонализация" : "Personalization", Marks.PALETTE);
+            labels.put("Dromite Pulse", Marks.PULSE);
             if (page != 1) return;
             label(
                     Marks.SEARCH,
@@ -324,7 +325,7 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
                             || kind == Marks.BLOCK
                             || kind == Marks.ACCESS
                             || kind == Marks.PALETTE;
-            boolean feature = kind == Marks.BLOCK || label.equals(t.ru ? "Персонализация" : "Personalization");
+            boolean feature = kind == Marks.PULSE || kind == Marks.BLOCK || label.equals(t.ru ? "Персонализация" : "Personalization");
             if (row.isClickable() && row.findViewById(android.R.id.checkbox) == null
                     && row.findViewById(android.R.id.switch_widget) == null) {
                 int radius = feature ? 25 : 17;
