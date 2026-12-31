@@ -1,0 +1,21 @@
+[package]
+name = "crlabs_filter"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+adblock = { version = "=0.14.0", default-features = false, features = ["embedded-domain-resolver","full-regex-handling"] }
+
+[build-dependencies]
+adblock = { version = "=0.14.0", default-features = false, features = ["embedded-domain-resolver","full-regex-handling"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+debug = 0

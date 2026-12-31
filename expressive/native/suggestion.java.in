@@ -1,0 +1,60 @@
+    // Dromite suggestion surface. The original selector and ripple stay under
+    // translucent tones. Keep native layout, focus, touch targets and spans.
+    private final float mDp = getResources().getDisplayMetrics().density;
+    private final android.graphics.drawable.GradientDrawable mSuggestionTone =
+            new android.graphics.drawable.GradientDrawable();
+    private final android.graphics.Paint mBadgePaint =
+            new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private int mAccent;
+    private boolean mTintDecoration;
+    private int mCornerFlags = -1;
+
+    void setDromitePalette(boolean incognito) {
+        boolean dark = incognito || (getResources().getConfiguration().uiMode & 48) == 32;
+        mAccent = dark ? 0xffcbbaff : 0xff5d4891;
+        if (!incognito && android.os.Build.VERSION.SDK_INT >= 31) {
+            mAccent = getContext().getColor(dark
+                    ? android.R.color.system_accent1_200 : android.R.color.system_accent1_700);
+        }
+        mSuggestionTone.setColor(mAccent);
+        mBadgePaint.setColor(mAccent);
+        mBadgePaint.setAlpha(dark ? 42 : 29);
+        setDromiteDecoration(mTintDecoration);
+    }
+
+    void setDromiteDecoration(boolean tint) {
+        mTintDecoration = tint;
+        if (tint && mAccent != 0) decorationIcon.setColorFilter(mAccent);
+        else decorationIcon.clearColorFilter();
+        invalidate();
+    }
+
+    @Override
+    protected void dispatchDraw(android.graphics.Canvas canvas) {
+        int flags = (mOutlineProvider.isTopEdgeRounded() ? 1 : 0)
+                | (mOutlineProvider.isBottomEdgeRounded() ? 2 : 0);
+        if (flags != mCornerFlags) {
+            mCornerFlags = flags;
+            float top = ((flags & 1) != 0 ? 24 : 9) * mDp;
+            float bottom = ((flags & 2) != 0 ? 24 : 9) * mDp;
+            mSuggestionTone.setCornerRadii(new float[] {
+                    top, top, top, top, bottom, bottom, bottom, bottom});
+        }
+        int side = Math.round(7 * mDp);
+        int gap = Math.max(1, Math.round(1.5f * mDp));
+        mSuggestionTone.setBounds(side, gap, getWidth() - side, getHeight() - gap);
+        mSuggestionTone.setAlpha(isSelected() || isPressed() || isFocused() ? 49 : 17);
+        mSuggestionTone.draw(canvas);
+        if (mTintDecoration && decorationIcon.getVisibility() == VISIBLE
+                && decorationIcon.getWidth() > 0) {
+            float x = decorationIcon.getLeft() + decorationIcon.getWidth() * .5f;
+            float y = decorationIcon.getTop() + decorationIcon.getHeight() * .5f;
+            float half = Math.min(18 * mDp, Math.min(x - side, getWidth() - side - x));
+            half = Math.min(half, Math.min(y, getHeight() - y) - gap);
+            if (half > 0) {
+                float radius = half * (isPressed() || isSelected() ? .95f : .65f);
+                canvas.drawRoundRect(x-half, y-half, x+half, y+half, radius, radius, mBadgePaint);
+            }
+        }
+        super.dispatchDraw(canvas);
+    }

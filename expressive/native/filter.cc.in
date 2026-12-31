@@ -1,0 +1,108 @@
+#if BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_ARM64)
+struct CrLabsBytes {
+  const char* data;
+  size_t size;
+};
+
+CrLabsBytes CrLabsView(std::string_view value) {
+  return {value.data(), value.size()};
+}
+
+extern "C" bool crlabs_should_block(CrLabsBytes, CrLabsBytes, CrLabsBytes,
+                                    CrLabsBytes, uint32_t, CrLabsBytes, CrLabsBytes);
+
+uint32_t DromiteFilterMask() {
+  static const uint32_t mask = []() -> uint32_t {
+    const auto value = base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
+        "dromite-filter-mask");
+    if (value == "0") return 0;
+    if (value == "1") return 1;
+    if (value == "2") return 2;
+    if (value == "4") return 4;
+    if (value == "5") return 5;
+    if (value == "6") return 6;
+    if (value == "7") return 7;
+    return 3;
+  }();
+  return mask;
+}
+
+template <int Descriptor, size_t Limit>
+CrLabsBytes DromiteLocalRules() {
+  // A read-only mapping pinned to the browser session. Never grant file access
+  // to a renderer, or pass rule contents on its command line.
+  static const CrLabsBytes rules = []() -> CrLabsBytes {
+    auto* descriptors = base::GlobalDescriptors::GetInstance();
+    if (!(DromiteFilterMask() & 4u) ||
+        descriptors->MaybeGet(Descriptor) < 0) {
+      return {nullptr, 0};
+    }
+    base::MemoryMappedFile::Region region;
+    base::File file(descriptors->TakeFD(Descriptor, &region));
+    static base::NoDestructor<base::MemoryMappedFile> mapping;
+    if (!mapping->Initialize(std::move(file)) || mapping->length() > Limit)
+      return {nullptr, 0};
+    return {reinterpret_cast<const char*>(mapping->data()), mapping->length()};
+  }();
+  return rules;
+}
+
+std::string_view CrLabsType(network::mojom::RequestDestination destination) {
+  using D = network::mojom::RequestDestination;
+  switch (destination) {
+    case D::kScript:
+    case D::kWorker:
+    case D::kSharedWorker:
+      return "script";
+    case D::kImage:
+      return "image";
+    case D::kFont:
+      return "font";
+    case D::kStyle:
+      return "stylesheet";
+    case D::kAudio:
+    case D::kVideo:
+      return "media";
+    case D::kObject:
+    case D::kEmbed:
+      return "object";
+    case D::kEmpty:
+      return "xmlhttprequest";
+    default:
+      return "other";
+  }
+}
+
+class CrLabsFilter final : public blink::URLLoaderThrottle {
+ public:
+  explicit CrLabsFilter(const network::ResourceRequest& request)
+      : source_(request.request_initiator->Serialize()),
+        kind_(CrLabsType(request.destination)) {}
+  void DetachFromCurrentSequence() override {}
+
+  void WillStartRequest(network::ResourceRequest* request, bool*) override {
+    Check(request->url, request->method);
+  }
+
+  void WillRedirectRequest(net::RedirectInfo* redirect,
+                           const network::mojom::URLResponseHead&,
+                           bool*,
+                           network::HttpRequestHeadersUpdateParams*) override {
+    Check(redirect->new_url, redirect->new_method);
+  }
+
+ private:
+  void Check(const GURL& url, std::string_view method) {
+    if (url.SchemeIsHTTPOrHTTPS() &&
+        crlabs_should_block(CrLabsView(url.spec()), CrLabsView(source_),
+                            CrLabsView(kind_), CrLabsView(method), DromiteFilterMask(),
+                            DromiteLocalRules<kDromiteListDescriptor, 1048576>(),
+                            DromiteLocalRules<kDromiteCacheDescriptor, 16777216>())) {
+      delegate_->CancelWithError(net::ERR_BLOCKED_BY_CLIENT);
+    }
+  }
+
+  const std::string source_;
+  const std::string_view kind_;
+};
+#endif

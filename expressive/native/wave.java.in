@@ -1,0 +1,60 @@
+    // Dromite: draw in the Android progress view, keeping Chromium's progress,
+    // fade, accessibility events and the alternate compositor path intact.
+    private final android.graphics.Paint mWaveInk =
+            new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Path mWavePath = new android.graphics.Path();
+
+    @Override
+    protected void onDraw(android.graphics.Canvas canvas) {
+        if (shouldAnimateCompositedLayer()) {
+            super.onDraw(canvas);
+            return;
+        }
+        float dp = getResources().getDisplayMetrics().density;
+        float y = getHeight() * .5f;
+        float w = getWidth();
+        float progress = Math.max(0f, Math.min(1f, getProgress()));
+        if (progress <= 0f || w < 12f * dp || y <= 0f) return;
+        int saved = canvas.save();
+        if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) canvas.scale(-1, 1, w / 2, y);
+        float radius = Math.min(1.6f * dp, y);
+        float end = radius + (w - 2 * radius) * progress;
+        android.graphics.Paint ink = mWaveInk;
+        ink.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+        ink.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+        ink.setStyle(android.graphics.Paint.Style.STROKE);
+        ink.setColor(getForegroundColor());
+        ink.setStrokeWidth(2 * radius);
+        if (end + 8 * dp < w) {
+            ink.setAlpha(58);
+            canvas.drawLine(end + 6 * dp, y, w - radius, y, ink);
+            ink.setColor(getForegroundColor());
+            ink.setStyle(android.graphics.Paint.Style.FILL);
+            canvas.drawCircle(w - radius, y, radius, ink);
+            ink.setStyle(android.graphics.Paint.Style.STROKE);
+        }
+        boolean moving = ValueAnimator.areAnimatorsEnabled() && progress < 1f
+                && isShown() && getWindowVisibility() == VISIBLE && getAlpha() > 0;
+        float half = 13f * dp;
+        float amplitude = Math.min(2.45f * dp, y - radius)
+                * Math.min(1f, (end - radius) / half) * Math.min(1f, (1f - progress) * 9f);
+        float phase = moving ? (android.os.SystemClock.uptimeMillis() % 840) / 840f : 0f;
+        // Exact partial parabolas at both ends, with matching tangents at each join.
+        mWavePath.rewind();
+        for (float x = radius + (phase * 2 - 2) * half; x < end; x += half) {
+            float a = Math.max(radius, x);
+            float b = Math.min(x + half, end);
+            if (b > a) {
+                float u = (a - x) / half;
+                float v = (b - x) / half;
+                float startY = y + 4 * amplitude * u * (1 - u);
+                if (mWavePath.isEmpty()) mWavePath.moveTo(a, startY);
+                mWavePath.quadTo((a + b) / 2, startY + 2 * amplitude * (1 - 2*u) * (v-u),
+                        b, y + 4 * amplitude * v * (1 - v));
+            }
+            amplitude = -amplitude;
+        }
+        canvas.drawPath(mWavePath, ink);
+        canvas.restoreToCount(saved);
+        if (moving) postInvalidateDelayed(32);
+    }

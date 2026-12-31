@@ -4,3 +4,12 @@
 
 /.vs
 /temp
+
+# Local Android builds and development state
+/.local/
+/.codex-attachments/
+/.serena/
+/expressive/native/engine/target/
+*.keystore
+*.jks
+*.apk

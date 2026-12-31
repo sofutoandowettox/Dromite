@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.cc.in text eol=lf
+engine/lists/*.txt -text

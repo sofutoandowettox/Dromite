@@ -1,0 +1,7 @@
+Dromite Android source build
+Original uBlock Origin uAssets lists by the uAssets contributors. GPL-3.0.
+https://github.com/uBlockOrigin/uAssets/tree/99329de649a692939b8442a2e023e3abd75edef6/filters
+Files filters.txt and privacy.txt remain unmodified. See LICENSE.
+The build script excludes conditional sections and selects network rules.
+The compiled snapshot is specific to adblock-rust 0.14.0 (MPL-2.0).
+https://github.com/brave/adblock-rust
