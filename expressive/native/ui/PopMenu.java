@@ -33,8 +33,8 @@ public final class PopMenu extends FrameLayout {
         list = findViewById(R.id.app_menu_list);
         View content = findViewById(R.id.app_menu_content_container);
         if (list == null || content == null) return;
-        content.setBackground(t.pill(t.surface, 29));
-        t.clip(content, 29);
+        content.setBackground(t.pill(t.surface, 32));
+        t.clip(content, 32);
         list.setVerticalFadingEdgeEnabled(false);
         list.setSelector(new ColorDrawable(Color.TRANSPARENT));
         list.setDrawSelectorOnTop(false);
@@ -103,10 +103,13 @@ public final class PopMenu extends FrameLayout {
             if (old != null && old == key) continue;
             styled.put(row, key);
             boolean create = id == R.id.new_tab_menu_id;
-            boolean highlight = actionBar;
-            int upper = actionBar || first ? 23 : 6;
-            int lower = actionBar || last ? 23 : 6;
-            int tone = actionBar ? t.tertiary : create ? t.secondary : t.card;
+            boolean privateTab = id == R.id.new_incognito_tab_menu_id;
+            boolean settings = id == R.id.preferences_id;
+            boolean highlight = actionBar || settings;
+            int upper = highlight || create || first ? 26 : 5;
+            int lower = highlight || privateTab || last ? 26 : 5;
+            int tone = create ? t.primary : privateTab ? t.secondary
+                    : settings ? t.tertiary : actionBar ? t.secondary : t.card;
             if (!actionBar) Marks.menu(row, t);
             // Maintain all paddings, secondary icons, checks and keyboard focus.
             int l = row.getPaddingLeft(),
@@ -131,14 +134,14 @@ public final class PopMenu extends FrameLayout {
             View label = row.findViewById(R.id.menu_item_text);
             if (label instanceof TextView) {
                 TextView text = (TextView) label;
-                text.setTextSize(15);
+                text.setTextSize(create || settings ? 16 : 15);
                 text.setTypeface(android.graphics.Typeface.create(
                         create || id == R.id.preferences_id ? "sans-serif-medium" : "sans-serif", 0));
                 text.setLetterSpacing(0f);
                 text.setTextColor(
                         new ColorStateList(
                                 new int[][] {{-android.R.attr.state_enabled}, {}},
-                                new int[] {t.muted, create ? t.primary : t.ink}));
+                                new int[] {t.muted, create ? t.onPrimary : settings ? t.active : t.ink}));
             }
         }
     }

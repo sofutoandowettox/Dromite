@@ -2,7 +2,7 @@ package org.chromium.chrome.browser.expressive;
 
 /** Immutable user choices. Zero preserves the original Dromite defaults. */
 final class StyleOptions {
-    static final int CLOCK = 128, BOOKMARKS = 256, DOWNLOADS = 512;
+    static final int CLOCK = 128, BOOKMARKS = 256, DOWNLOADS = 512, SEARCH = 1024, DIAL = 2048;
     // Light primary, dark primary, light alternate, dark alternate.
     static final int[][] COLORS = {
         {}, {0xff6742a2,0xffd5baff,0xff904062,0xffffb1cc},
@@ -15,7 +15,7 @@ final class StyleOptions {
         palette = (value & 7) < COLORS.length ? value & 7 : 0;
         corners = ((value >> 3) & 3) % 3;
         motion = ((value >> 5) & 3) % 3;
-        hidden = value & (CLOCK | BOOKMARKS | DOWNLOADS);
+        hidden = value & (CLOCK | BOOKMARKS | DOWNLOADS | SEARCH | DIAL);
     }
     int encode() { return palette | (corners << 3) | (motion << 5) | hidden; }
     boolean visible(int flag) { return (hidden & flag) == 0; }

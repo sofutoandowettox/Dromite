@@ -67,6 +67,15 @@ final class ListText {
             if (depth < 0) throw new IOException("if");
             if (s.isEmpty() || s.startsWith("!") || s.startsWith("#") || s.startsWith("["))
                 continue;
+            if (s.startsWith("127.0.0.1") || s.startsWith("0.0.0.0")) {
+                String[] fields = s.split("\\s+", 3);
+                if (fields.length < 2 || !(fields[0].equals("127.0.0.1") || fields[0].equals("0.0.0.0")) || !HOST.matcher(fields[1]).matches()
+                        || fields[1].matches("[0-9.]+") || (fields.length == 3 && !fields[2].startsWith("#"))) {
+                    skipped++;
+                    continue;
+                }
+                s = fields[1];
+            }
             if (depth != 0
                     || s.length() > 2048
                     || s.contains("#")

@@ -15,9 +15,7 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 public final class StylePanel {
     public static void bind(Preference pref) {
         if (pref == null) return;
-        Context c = pref.getContext();
-        boolean ru = c.getResources().getConfiguration().getLocales().get(0).getLanguage().equals("ru");
-        pref.setTitle(ru ? "Персонализация" : "Personalization");
+        pref.setTitle("Dromite Canvas");
         pref.setOnPreferenceClickListener(p -> {
             new StylePanel(p.getContext()).show();
             return true;
@@ -31,8 +29,8 @@ public final class StylePanel {
     private final TextView sample, done;
     private final ImageView emblem;
     private final TextView[][] rows = {new TextView[5], new TextView[3], new TextView[3]};
-    private final MaterialSwitch[] switches = new MaterialSwitch[3];
-    private final int[] flags = {StyleOptions.CLOCK, StyleOptions.BOOKMARKS, StyleOptions.DOWNLOADS};
+    private final MaterialSwitch[] switches = new MaterialSwitch[5];
+    private final int[] flags = {StyleOptions.CLOCK, StyleOptions.DIAL, StyleOptions.SEARCH, StyleOptions.BOOKMARKS, StyleOptions.DOWNLOADS};
     private StyleOptions draft = Theme.current();
     private boolean syncing;
 
@@ -81,7 +79,7 @@ public final class StylePanel {
         body.setPadding(px(18), px(14), px(18), px(22));
         body.setBackground(base.shape(base.surface, 32, 32, 0, 0));
         LinearLayout top = line();
-        TextView title = text(tr("Персонализация", "Personalization"), 22);
+        TextView title = text("Dromite Canvas", 22);
         title.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         weighted(top, title);
         ImageView close = new ImageView(c);
@@ -104,6 +102,25 @@ public final class StylePanel {
         weighted(preview, sample);
         add(preview, 14);
 
+        heading(tr("Готовые стили", "Presets"));
+        String[] names = base.ru ? new String[]{"Лотос", "Лес", "Фокус"} : new String[]{"Lotus", "Forest", "Focus"};
+        int[] styles = {1 | (2 << 3), 2 | (1 << 5), 4 | (1 << 3) | (1 << 5)
+                | StyleOptions.CLOCK | StyleOptions.DOWNLOADS};
+        LinearLayout presets = line();
+        for (int i = 0; i < styles.length; i++) {
+            StyleOptions option = new StyleOptions(styles[i]);
+            Theme colors = new Theme(body, option);
+            TextView tile = text(names[i], 15);
+            tile.setMinHeight(px(54));
+            tile.setTextColor(colors.onPrimary);
+            tile.setBackground(colors.ripple(colors.pill(colors.primary, 20)));
+            tile.setOnClickListener(v -> {
+                draft = option;
+                refresh(true);
+            });
+            weighted(presets, tile);
+        }
+        add(presets, 5);
         heading(tr("Палитра", "Palette"));
         group(0, base.ru ? new String[]{"Системная","Сирень","Мята","Закат","Океан"}
                          : new String[]{"System","Lilac","Mint","Sunset","Ocean"});
@@ -114,8 +131,8 @@ public final class StylePanel {
         group(2, base.ru ? new String[]{"Яркие","Плавные","Выкл."}
                          : new String[]{"Full","Gentle","Off"});
         heading(tr("Новая вкладка", "New tab"));
-        String[] labels = base.ru ? new String[]{"Дата и часы","Закладки","Загрузки"}
-                                  : new String[]{"Date and clock","Bookmarks","Downloads"};
+        String[] labels = base.ru ? new String[]{"Карточка даты","Циферблат","Строка поиска","Закладки","Загрузки"}
+                                  : new String[]{"Date card","Clock face","Search bar","Bookmarks","Downloads"};
         for (int i = 0; i < flags.length; ++i) {
             MaterialSwitch toggle = switches[i] = new MaterialSwitch(c);
             toggle.setText(labels[i]);
@@ -124,10 +141,12 @@ public final class StylePanel {
             toggle.setPaddingRelative(px(16), px(4), px(14), px(4));
             toggle.setMinHeight(px(54));
             toggle.setBackground(base.ripple(base.shape(base.card, i == 0 ? 23 : 6,
-                    i == 0 ? 23 : 6, i == 2 ? 23 : 6, i == 2 ? 23 : 6)));
+                    i == 0 ? 23 : 6, i == flags.length - 1 ? 23 : 6, i == flags.length - 1 ? 23 : 6)));
             int flag = flags[i];
             toggle.setOnCheckedChangeListener((button, on) -> {
-                if (!syncing) draft = new StyleOptions(on ? draft.encode() & ~flag : draft.encode() | flag);
+                if (syncing) return;
+                draft = new StyleOptions(on ? draft.encode() & ~flag : draft.encode() | flag);
+                refresh(false);
             });
             add(toggle, 3);
         }
@@ -201,6 +220,7 @@ public final class StylePanel {
         }
         syncing = true;
         for (int i = 0; i < flags.length; ++i) switches[i].setChecked(draft.visible(flags[i]));
+        switches[1].setEnabled(draft.visible(StyleOptions.CLOCK));
         syncing = false;
         preview.setBackground(t.pill(t.card, 32));
         emblem.setImageDrawable(Marks.icon(emblem, Marks.PALETTE, 27, t.onPrimary, 0));

@@ -99,12 +99,60 @@ public final class ListImport {
         }
     }
 
+    static String fileNames() {
+        return prefs().getString("dromite.user.names", "");
+    }
+
+    private static String displayName(Context context, Uri uri) {
+        String column = android.provider.OpenableColumns.DISPLAY_NAME;
+        try (android.database.Cursor cursor = context.getContentResolver().query(
+                uri, new String[]{column}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                String name = cursor.getString(0);
+                if (name != null && !name.isEmpty() && name.length() <= 128)
+                    return name.replaceAll("[\\p{Cc}\\p{Cf}]", "");
+            }
+        } catch (RuntimeException ignored) {
+            // Some document providers only support opening streams.
+        }
+        return "TXT";
+    }
+
+    static boolean hasFiles() { return prefs().getInt(LOCAL, 0) > 0; }
+
+    private static final String ADAWAY = "https://raw.githubusercontent.com/AdAway/adaway.github.io/master/hosts.txt";
+    private static final String EASYPRIVACY = "https://raw.githubusercontent.com/easylist/easylist/master/easyprivacy/easyprivacy_trackingservers_thirdparty.txt";
+
+    String label(String url) {
+        if (url.equals(ADAWAY)) return tr("AdAway — мобильная реклама", "AdAway — mobile ads");
+        if (url.equals(EASYPRIVACY)) return tr("EasyPrivacy — сторонние серверы", "EasyPrivacy — third-party servers");
+        return url.replace("https://raw.githubusercontent.com/", "");
+    }
+
     void links() {
         EditText input = new EditText(context());
         input.setMinLines(3);
         input.setMaxLines(7);
         input.setHint("https://github.com/…/blob/main/filters.txt");
-        input.setText(urls());
+        LinearLayout form = new LinearLayout(context());
+        form.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * context().getResources().getDisplayMetrics().density);
+        form.setPadding(pad, 0, pad, 0);
+        Set<String> selected = new LinkedHashSet<>(Arrays.asList(urls().split("\n")));
+        Set<String> catalog = new LinkedHashSet<>(Arrays.asList(ADAWAY, EASYPRIVACY));
+        catalog.addAll(selected);
+        catalog.remove("");
+        Map<String, CheckBox> boxes = new LinkedHashMap<>();
+        for (String url : catalog) {
+            CheckBox box = new CheckBox(context());
+            box.setText(label(url));
+            box.setChecked(selected.contains(url));
+            boxes.put(url, box);
+            form.addView(box);
+        }
+        form.addView(input);
+        ScrollView scroll = new ScrollView(context());
+        scroll.addView(form);
         input.setTextSize(15);
         input.setInputType(
                 android.text.InputType.TYPE_CLASS_TEXT
@@ -114,9 +162,9 @@ public final class ListImport {
                 new AlertDialog.Builder(context())
                         .setTitle(tr("Списки с GitHub", "GitHub lists"))
                         .setMessage(tr(
-                                "До 6 публичных ссылок, по одной в строке. Используйте проверенные списки.",
-                                "Up to 6 public links, one per line. Use trusted lists."))
-                        .setView(input)
+                                "Отметьте списки или вставьте ссылки по одной в строке. До 6 источников.",
+                                "Select lists or paste GitHub links below, one per line. Up to 6 sources."))
+                        .setView(scroll)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(tr("Загрузить", "Load"), null)
                         .create();
@@ -125,10 +173,12 @@ public final class ListImport {
                 .setOnClickListener(
                         v -> {
                             Set<String> normalized = new LinkedHashSet<>();
+                            for (Map.Entry<String, CheckBox> item : boxes.entrySet())
+                                if (item.getValue().isChecked()) normalized.add(item.getKey());
                             try {
                                 for (String s : input.getText().toString().split("\n"))
                                     if (!s.trim().isEmpty()) normalized.add(ListText.raw(s));
-                                if (normalized.isEmpty() || normalized.size() > 6)
+                                if ((normalized.isEmpty() && urls().isEmpty()) || normalized.size() > 6)
                                     throw new IllegalArgumentException();
                             } catch (RuntimeException e) {
                                 input.setError(
@@ -246,10 +296,12 @@ public final class ListImport {
                 () -> {
                     try {
                         ListText list = new ListText();
+                        List<String> names = new ArrayList<>();
                         if (links != null) keepPart(list, old, true);
                         else
                             for (Uri uri : uris) {
                                 if (!"content".equals(uri.getScheme())) throw new IOException();
+                                names.add(displayName(app, uri));
                                 try (InputStream in =
                                         app.getContentResolver().openInputStream(uri)) {
                                     if (in == null) throw new IOException();
@@ -258,8 +310,8 @@ public final class ListImport {
                             }
                         int split = list.encode().length;
                         if (links == null) keepPart(list, old, false);
-                        else for (String link : links.split("\n")) download(link, list);
-                        byte[] data = list.encode();
+                        else if (!links.isEmpty()) for (String link : links.split("\n")) download(link, list);
+                        byte[] data = list.rules.isEmpty() ? new byte[0] : list.encode();
                         int count = list.rules.size(), skipped = list.skipped;
                         PostTask.postTask(
                                 TaskTraits.UI_DEFAULT,
@@ -268,7 +320,9 @@ public final class ListImport {
                                     if (!ready() || !old.equals(revision())) return;
                                     boolean replacing = links == null
                                             ? prefs().getInt(LOCAL, 0) > 0 : !urls().isEmpty();
-                                    String source = links == null
+                                    String source = "".equals(links)
+                                            ? tr("Удалить списки GitHub?", "Remove GitHub lists?")
+                                            : links == null
                                             ? replacing ? tr("Заменить файлы TXT?", "Replace TXT files?")
                                                     : tr("Добавить файлы TXT?", "Add TXT files?")
                                             : replacing ? tr("Заменить списки GitHub?", "Replace GitHub lists?")
@@ -283,7 +337,8 @@ public final class ListImport {
                                             .setPositiveButton(
                                                     tr("Применить", "Apply"),
                                                     (d, w) ->
-                                                            save(old, data, split, count, sources))
+                                                            save(old, data, split, count, sources,
+                                                                    links == null ? String.join("\n", names) : fileNames()))
                                             .show();
                                 });
                     } catch (IOException | RuntimeException ex) {
@@ -315,7 +370,7 @@ public final class ListImport {
                 });
     }
 
-    private void save(String old, byte[] data, int split, int count, String sources) {
+    private void save(String old, byte[] data, int split, int count, String sources, String names) {
         if (busy || !old.equals(revision())) return;
         busy = true;
         preference.setEnabled(false);
@@ -338,6 +393,7 @@ public final class ListImport {
                                 prefs().edit()
                                         .putString(REV, id)
                                         .putString(URLS, sources)
+                                        .putString("dromite.user.names", names)
                                         .putInt(COUNT, count)
                                         .putInt(LOCAL, split);
                         if (!old.isEmpty() && old.equals(FilterPanel.activeRevision))
@@ -364,7 +420,7 @@ public final class ListImport {
                 .setMessage(tr("Встроенные списки останутся.", "Built-in lists will be kept."))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(
-                        tr("Удалить", "Remove"), (d, w) -> save(revision(), new byte[0], 0, 0, ""))
+                        tr("Удалить", "Remove"), (d, w) -> save(revision(), new byte[0], 0, 0, "", ""))
                 .show();
     }
 }

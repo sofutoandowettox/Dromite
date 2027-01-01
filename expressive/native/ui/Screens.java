@@ -8,6 +8,10 @@ import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
 
+import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceGroupAdapter;
+import androidx.recyclerview.widget.RecyclerView;
+
 import org.chromium.chrome.R;
 
 import java.util.*;
@@ -125,7 +129,7 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
             this.page = page;
             t = new Theme(root);
             Theme.watch(refresh);
-            labels.put(t.ru ? "Персонализация" : "Personalization", Marks.PALETTE);
+            labels.put("Dromite Canvas", Marks.PALETTE);
             labels.put("Dromite Pulse", Marks.PULSE);
             if (page != 1) return;
             label(
@@ -272,13 +276,14 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
             holder.setPadding(t.px(14) + gap, t.px(21), t.px(14) + gap, t.px(22));
         }
 
-        void preferences(View row) {
+        void preferences(View row, boolean first, boolean last) {
             if (row instanceof TextView) {
                 if (fresh(row)) {
                     TextView heading = (TextView) row;
                     heading.setTextColor(t.primary);
                     heading.setTypeface(Typeface.create("sans-serif-medium", 0));
-                    heading.setTextSize(15);
+                    heading.setTextSize(17);
+                    heading.setPaddingRelative(t.px(22), t.px(18), t.px(16), t.px(8));
                     heading.setLetterSpacing(.012f);
                 }
                 return;
@@ -297,14 +302,23 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
                             || label.equals(link);
             if (external) kind = Marks.HANDOFF;
             if (label.equals(FilterPanel.title(root.getContext()))) kind = Marks.BLOCK;
+            boolean feature = kind == Marks.PULSE || kind == Marks.BLOCK || label.equals("Dromite Canvas");
+            View icon = row.findViewById(android.R.id.icon);
+            boolean badge = kind != Marks.SLIDERS && (icon == null || !icon.isShown());
+            int key = kind | (first ? 256 : 0) | (last ? 512 : 0) | (feature ? 1024 : 0)
+                    | (badge ? 2048 : 0) | (row.isClickable() ? 4096 : 0);
             Integer old = seen.get(row);
-            if (old != null && old == kind && (!external || label.equals(link))) return;
-            seen.put(row, kind);
+            if (old != null && old == key && (!external || label.equals(link))) return;
+            seen.put(row, key);
             title.setTextColor(t.ink);
             title.setTypeface(Typeface.create("sans-serif-medium", 0));
-            title.setTextSize(16);
+            title.setTextSize(feature ? 18 : 16);
             TextView subtitle = row.findViewById(android.R.id.summary);
-            if (subtitle != null) subtitle.setTextColor(t.muted);
+            if (subtitle != null) {
+                subtitle.setTextColor(t.muted);
+                subtitle.setTextSize(14);
+                subtitle.setLineSpacing(t.px(2), 1f);
+            }
             if (external) {
                 title.setText(t.ru ? "Открывать ссылки в приложениях" : "Open links in other apps");
                 if (subtitle != null)
@@ -325,16 +339,18 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
                             || kind == Marks.BLOCK
                             || kind == Marks.ACCESS
                             || kind == Marks.PALETTE;
-            boolean feature = kind == Marks.PULSE || kind == Marks.BLOCK || label.equals(t.ru ? "Персонализация" : "Personalization");
-            if (row.isClickable() && row.findViewById(android.R.id.checkbox) == null
-                    && row.findViewById(android.R.id.switch_widget) == null) {
-                int radius = feature ? 25 : 17;
-                int color = feature ? t.secondary : t.card;
-                background(row, t.ripple(new InsetDrawable(t.pill(color, radius),
-                        t.px(7), t.px(2), t.px(7), t.px(2))));
+            boolean control = row.findViewById(android.R.id.checkbox) != null
+                    || row.findViewById(android.R.id.switch_widget) != null;
+            if (row.isClickable() || control) {
+                int top = first ? 26 : 5, bottom = last ? 26 : 5;
+                int color = feature ? (kind == Marks.PULSE ? t.tertiary : t.secondary) : t.card;
+                background(row, t.ripple(new InsetDrawable(t.shape(color, top, top, bottom, bottom),
+                        t.px(10), t.px(1), t.px(10), t.px(1))));
+                row.setMinimumHeight(t.px(feature ? 76 : 64));
             }
-            row.setForeground(t.badge(row, kind, warm));
-            row.setPaddingRelative(t.px(62), row.getPaddingTop(), t.px(16), row.getPaddingBottom());
+            if (badge) row.setForeground(t.badge(row, kind, warm));
+            else if (old != null && (old & 2048) != 0) row.setForeground(null);
+            row.setPaddingRelative(t.px(badge ? 64 : 26), row.getPaddingTop(), t.px(22), row.getPaddingBottom());
             if (old == null) t.pressRow(row);
         }
 
@@ -346,7 +362,29 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
                     settingsLists(group.getChildAt(i));
                 return;
             }
-            for (int i = 0; i < group.getChildCount(); i++) preferences(group.getChildAt(i));
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View row = group.getChildAt(i);
+                boolean first = i == 0 || !isSetting(group.getChildAt(i - 1));
+                boolean last = i + 1 == group.getChildCount() || !isSetting(group.getChildAt(i + 1));
+                if (group instanceof RecyclerView) {
+                    RecyclerView list = (RecyclerView) group;
+                    int pos = list.getChildAdapterPosition(row);
+                    if (pos == RecyclerView.NO_POSITION) continue;
+                    if (list.getAdapter() instanceof PreferenceGroupAdapter) {
+                        PreferenceGroupAdapter adapter = (PreferenceGroupAdapter) list.getAdapter();
+                        first = pos == 0 || adapter.getItem(pos - 1) instanceof PreferenceCategory;
+                        last = pos + 1 >= adapter.getItemCount()
+                                || adapter.getItem(pos + 1) instanceof PreferenceCategory;
+                    }
+                }
+                preferences(row, first, last);
+            }
+        }
+
+        boolean isSetting(View row) {
+            return !(row instanceof TextView) && (row.isClickable()
+                    || row.findViewById(android.R.id.switch_widget) != null
+                    || row.findViewById(android.R.id.checkbox) != null);
         }
 
         public void onGlobalLayout() {

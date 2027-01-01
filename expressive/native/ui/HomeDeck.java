@@ -109,6 +109,8 @@ public final class HomeDeck extends LinearLayout {
         boolean clock = t.options.visible(StyleOptions.CLOCK);
         boolean bookmarks = t.options.visible(StyleOptions.BOOKMARKS);
         boolean downloads = t.options.visible(StyleOptions.DOWNLOADS);
+        search.setVisibility(t.options.visible(StyleOptions.SEARCH) ? VISIBLE : GONE);
+        dial.setVisibility(t.options.visible(StyleOptions.DIAL) ? VISIBLE : GONE);
         hero.setVisibility(clock ? VISIBLE : GONE);
         hero.setBackground(t.shape(t.card, 38, 38, 10, 10));
         day.setTextColor(t.ink);

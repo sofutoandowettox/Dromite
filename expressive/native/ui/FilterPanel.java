@@ -29,6 +29,10 @@ public final class FilterPanel {
     static String activeRevision = "";
     private static final int USER = 4;
 
+    public static boolean cleanLinks() {
+        return prefs().getBoolean("dromite.clearurls", false);
+    }
+
     private static int available() {
         return ListImport.revision().isEmpty() ? BOTH : 7;
     }
@@ -93,7 +97,7 @@ public final class FilterPanel {
     private final Dialog sheet;
     private final Theme t;
     private final LinearLayout body;
-    private final TextView restart;
+    private final TextView restart, status;
     private final MaterialSwitch master, ads, privacy, user;
     private int choice = selected();
     private static final String LAST = KEY + ".previous";
@@ -241,17 +245,17 @@ public final class FilterPanel {
     }
 
     private void sources(ListImport importer) {
-        FrameLayout github = button("GitHub", Marks.BRANCH, ListImport.urls().isEmpty()
-                ? tr("Добавить с GitHub", "Add from GitHub")
-                : tr("Обновить ссылки GitHub", "Manage GitHub links"), importer::links);
-        FrameLayout file = button("TXT", Marks.DOCUMENT,
+        FrameLayout github = button(tr("Каталог", "Catalog"), Marks.BRANCH, ListImport.urls().isEmpty()
+                ? tr("Каталог и GitHub", "Catalog and GitHub")
+                : tr("Каталог и ссылки GitHub", "Catalog and GitHub links"), importer::links);
+        FrameLayout file = button(tr("Из TXT", "Import TXT"), Marks.DOCUMENT,
                 tr("Импортировать TXT", "Import TXT"), importer::files);
         LinearLayout group = new LinearLayout(c);
         boolean rtl = c.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         int outside = t.px(40) + t.px(4);
         int width = Math.min(t.px(560), c.getResources().getDisplayMetrics().widthPixels) - outside;
-        int need = Math.round(((TextView) github.getChildAt(0)).getPaint().measureText("GitHub")) + t.px(60);
-        boolean stack = width < 2 * need;
+        int need = Math.round(((TextView) github.getChildAt(0)).getPaint().measureText(tr("Каталог", "Import TXT"))) + t.px(65);
+        boolean stack = width < 2 * need || c.getResources().getConfiguration().fontScale > 1.15f;
         group.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         group.setBaselineAligned(false);
         for (FrameLayout v : new FrameLayout[] {github, file}) {
@@ -278,6 +282,9 @@ public final class FilterPanel {
         privacy.setChecked((choice & PRIVACY) != 0);
         if (user != null) user.setChecked((choice & USER) != 0);
         refreshing = false;
+        status.setText((pending() ? tr("После перезапуска: ", "After restart: ")
+                : tr("Включено групп: ", "Enabled groups: ")) + Integer.bitCount(choice)
+                + " / " + Integer.bitCount(available()));
         boolean show = pending();
         boolean entering = show && restart.getVisibility() == View.GONE;
         restart.setVisibility(show ? View.VISIBLE : View.GONE);
@@ -313,9 +320,10 @@ public final class FilterPanel {
         add(top, 6);
         t.press(close);
         master = toggle(0, Marks.SHIELD, tr("Защита", "Protection"));
-        add(text("uBlock", 15, t.primary), 18);
-        ads = toggle(ADS, Marks.BLOCK, tr("Реклама", "Ads"));
-        privacy = toggle(PRIVACY, Marks.TRACKER, tr("Трекеры", "Trackers"));
+        status = text("", 15, t.primary);
+        add(status, 16);
+        ads = toggle(ADS, Marks.BLOCK, tr("uBlock — реклама", "uBlock Ads"));
+        privacy = toggle(PRIVACY, Marks.TRACKER, tr("uBlock — трекеры", "uBlock Privacy"));
         LinearLayout tools = new LinearLayout(c);
         tools.setGravity(Gravity.CENTER_VERTICAL);
         tools.addView(text(tr("Свои списки", "Custom lists"), 15, t.primary),
@@ -335,8 +343,25 @@ public final class FilterPanel {
             tools.addView(remove, t.px(48), t.px(48));
         }
         add(tools, custom ? 12 : 18);
-        user = custom ? toggle(USER, Marks.SLIDERS, tr("Мои правила", "My rules")) : null;
+        user = custom ? toggle(USER, Marks.SLIDERS, tr("Правила: ", "Rules: ") + ListImport.count()) : null;
+        if (custom) {
+            if (ListImport.hasFiles()) add(text(ListImport.fileNames().isEmpty()
+                    ? tr("Файлы TXT", "TXT files") : ListImport.fileNames(), 14, t.muted), 8);
+            for (String url : ListImport.urls().split("\n")) {
+                if (!url.isEmpty()) add(text(importer.label(url), 14, t.muted), 6);
+            }
+        }
         sources(importer);
+        MaterialSwitch clean = new MaterialSwitch(c);
+        clean.setText(tr("ClearURLs\nУбирать метки из ссылок", "ClearURLs\nStrip tracking parameters"));
+        clean.setTextColor(t.ink);
+        clean.setTextSize(16);
+        clean.setChecked(cleanLinks());
+        clean.setPaddingRelative(t.px(16), t.px(12), t.px(14), t.px(12));
+        clean.setBackground(t.ripple(t.pill(t.card, 24)));
+        clean.setOnCheckedChangeListener((v, on) ->
+                prefs().edit().putBoolean("dromite.clearurls", on).apply());
+        add(clean, 16);
         restart = text(tr("Перезапустить и применить", "Restart to apply"), 16, t.onPrimary);
         restart.setTypeface(Typeface.create("sans-serif-medium", 0));
         restart.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);

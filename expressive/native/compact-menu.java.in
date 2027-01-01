@@ -1,0 +1,28 @@
+    private void compactDromiteMenu(ModelList menu, @Nullable Tab tab) {
+        List<ListItem> extras = new ArrayList<>();
+        int tools = -1;
+        for (int i = 0; i < menu.size(); i++) {
+            if (menu.get(i).model.get(AppMenuItemProperties.MENU_ITEM_ID) == R.id.more_tools_menu_id) {
+                tools = i;
+                break;
+            }
+        }
+        if (tools < 0) return;
+        for (int i = 0; i < menu.size();) {
+            ListItem item = menu.get(i);
+            int id = item.model.get(AppMenuItemProperties.MENU_ITEM_ID);
+            if (id == R.id.add_tab_to_new_group_menu_id || id == R.id.add_tab_to_group_menu_id
+                    || id == R.id.quick_delete_menu_id || id == R.id.bookmark_all_tabs_menu_id
+                    || id == R.id.recent_tabs_menu_id || id == R.id.extensions_menu_menu_id
+                    || id == R.id.view_source_id || id == R.id.exit_id) {
+                extras.add(item);
+            } else if (id != R.id.ntp_customization_id && id != R.id.quick_delete_divider_line_id) {
+                i++;
+                continue;
+            }
+            menu.remove(item);
+            if (i < tools) tools--;
+        }
+        menu.update(tools, buildMoreToolsItem(tab, extras));
+    }
+

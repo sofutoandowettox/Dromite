@@ -373,8 +373,9 @@ final class Marks {
         ImageView icon = row.findViewById(R.id.menu_item_icon);
         if (icon == null) icon = findIcon(row);
         if (icon != null) {
-            icon.setImageDrawable(icon(row, kind, 23, t.primary, 0));
-            icon.setImageTintList(android.content.res.ColorStateList.valueOf(t.primary));
+            int tint = kind == ADD ? t.onPrimary : kind == SLIDERS ? t.active : t.primary;
+            icon.setImageDrawable(icon(row, kind, 23, tint, 0));
+            icon.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
         }
     }
 

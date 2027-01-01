@@ -67,13 +67,18 @@ def settings():
         android:order="66"
         android:title="Dromite Pulse"/>
 </PreferenceScreen>''')
+    if 'android:key="dromite_section"' not in xml:
+        xml = xml.replace('</PreferenceScreen>', '    <PreferenceCategory android:key="dromite_section" android:order="1" android:title="Dromite"/>\n</PreferenceScreen>')
     order = {k:10*i for i,k in enumerate([k for group,_,items in groups for k in [group,*items.split()]],1)}
+    order.update(dromite_section=1, dromite_style=2, dromite_filters=3, dromite_pulse=4)
     titles = {k:title for k,title,_ in groups}
     def update(m):
         node=m[0]
         key=re.search(r'android:key="([^"]+)"',node)[1]
         if key in order:
             node=re.sub(r'android:order="\d+"',f'android:order="{order[key]}"',node)
+        if key == 'dromite_style':
+            node = node.replace('android:title="Personalization"', 'android:title="Dromite Canvas"')
         if key in titles:
             node=re.sub(r'android:title="[^"]+"',f'android:title="@string/{titles[key]}"',node)
         return node
@@ -131,6 +136,36 @@ after(main,'org.chromium.chrome.browser.expressive.StylePanel.bind(findPreferenc
 for path, entries in layouts.items():
     layout(src/path,*entries)
 settings()
+menu = chrome / 'java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java'
+source = menu.read_text()
+start = '    private ListItem buildMoreToolsItem(@Nullable Tab currentTab) {'
+call = '            populatePageModeMenuWithoutSubmenus(\n                    modelList, currentTab, url, isNativePage, isFileScheme, isContentScheme);'
+if 'compactDromiteMenu(modelList' not in source:
+    assert source.count(start) == source.count(call) == 1
+    source = source.replace(call, call + '\n            compactDromiteMenu(modelList, currentTab);')
+    source = source.replace(start, start + """
+        return buildMoreToolsItem(currentTab, new ArrayList<>());
+    }
+
+    private ListItem buildMoreToolsItem(@Nullable Tab currentTab, List<ListItem> extras) {""")
+    anchor = '                    List<ListItem> submenuItems = new ArrayList<>();'
+    index = source.index(anchor, source.index(start))
+    source = source[:index] + source[index:].replace(anchor, anchor.replace('<>();', '<>(extras);'), 1)
+begin = source.find('    private void compactDromiteMenu(')
+if begin < 0:
+    begin = source.index(start)
+put(menu, source[:begin] + (here/'compact-menu.java.in').read_text() + '\n' + source[source.index(start):])
+tab = chrome / 'java/src/org/chromium/chrome/browser/tab/TabImpl.java'
+source = tab.read_text()
+anchor = '            GURL fixedUrl = UrlFormatter.fixupUrl(params.getUrl());'
+if 'expressive.ClearUrls.clean(' not in source:
+    assert source.count(anchor) == 1
+    put(tab, source.replace(anchor, """            if (params.getPostData() == null && params.getUrl().contains("?")
+                    && org.chromium.chrome.browser.expressive.FilterPanel.cleanLinks()) {
+                String cleaned = org.chromium.chrome.browser.expressive.ClearUrls.clean(params.getUrl());
+                if (!cleaned.equals(params.getUrl())) params.setUrl(cleaned);
+            }
+""" + anchor))
 from dromite_omnibox import install as install_omnibox
 install_omnibox(src, put)
 from dromite_motion import install as install_motion

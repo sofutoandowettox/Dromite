@@ -1,4 +1,35 @@
-# Dromite 0.18 for Android ARM64
+# Dromite 0.20 for Android ARM64
+
+The standard phone page menu keeps History, Downloads and Bookmarks at the
+top level. More tools holds tab grouping, recent tabs, bookmark all,
+extensions, quick deletion, view source and exit when available.
+New tab customization already lives there. The compact layout depends on
+the native More tools entry. Other menu modes retain their existing actions.
+
+Settings groups Canvas, Ads and trackers and Pulse under Dromite.
+Run python tests/compact_menu.py with a Java 17+ JDK to exercise the
+menu transformation. Verify native submenu actions on a phone separately.
+
+## 0.19
+
+In Ads and trackers, open Catalog to select [AdAway](https://github.com/AdAway/adaway.github.io)
+and the [EasyPrivacy third-party server list](https://github.com/easylist/easylist/blob/master/easyprivacy/easyprivacy_trackingservers_thirdparty.txt).
+These optional sources download only on request. Confirming replaces the GitHub
+selection and retains TXT rules. Unchecking a custom URL removes it from the
+selection. Keep a copy to add it back. The merged custom group has one switch.
+Restart to apply network rules. Counts refer to accepted lines before Rust compilation.
+
+ClearURLs is an independent opt-in subset of [global tracking parameters](https://github.com/ClearURLs/Rules).
+It handles explicit HTTP(S) URLs in TabImpl.loadUrl without POST data.
+Page-internal navigation, redirects, provider-specific rewrites and scriptlets
+are outside this hook. Recognized signed and authorization queries are skipped.
+Disable it for links that require the original query.
+
+Dromite Canvas adds Lotus, Forest and Focus presets. Each replaces the draft.
+Fine-tune the colors, shape, motion, date card, clock face, search field
+and shortcuts before saving. Existing choices are preserved on upgrade.
+
+## 0.18
 
 This Chromium 153.0.8010.37 fork uses the application ID org.dromite.browser.
 Cr Labs (org.cromite.express) and Dromite use separate profiles. The local
@@ -62,7 +93,7 @@ Version 0.16 adds Settings → Personalization. StylePanel previews a local
 draft. Done writes one application-wide dromite.style.v1 integer. Closing
 discards the draft, including a pending reset. The original theme is zero.
 StyleOptions stores the palette in bits 0–2, corner mode in 3–4, decorative
-motion in 5–6 and hidden clock, bookmarks and downloads in bits 7–9.
+motion in 5–6 and hidden clock, bookmarks and downloads in bits 7–9. Bits 10 and 11 hide the search field and dial.
 Each custom palette has separate light and dark accents. Theme.apply
 refreshes attached Dromite views via weak callbacks. Keep the callback
 strongly referenced by its owning view or layout listener during use.
@@ -70,7 +101,7 @@ strongly referenced by its owning view or layout listener during use.
 Motion applies to Dromite decoration and respects Android's animator
 setting. Native navigation, site animations, system dialogs and Chromium
 compositor transitions remain independent. Incognito keeps its own colors.
-The home search field is always available when the shortcut panel is shown.
+The toolbar remains available with the home search field hidden.
 
 Run tests/StyleOptionsTest.java with ui/StyleOptions.java on a host JVM
 with assertions enabled. Check save, cancel, rotation, large fonts and
@@ -221,7 +252,7 @@ maintainer's private key and the 0.17 reference build are not in Git.
 The following step is for the maintainer's existing checkout only.
 On Windows run `pwsh -File expressive/native/package-ui.ps1` after a successful
 build. This exports ChromePublic.apk from CrLabsAndroid and signs a new copy
-at .local/Dromite-0.18-arm64.apk. It verifies the package, version, certificate
+at .local/Dromite-0.20-arm64.apk. It verifies the package, version, certificate
 digest and 16 KiB zip alignment. The local 0.17 APK provides the signing and provider baseline. check-ui.py checks layouts and classes, icons,
 preferences and filter keys. These checks do not establish device behavior.
 Keep the keystore private. The public 0.17 artifact is a development preview.
