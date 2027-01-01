@@ -1,4 +1,12 @@
-# Dromite 0.20 for Android ARM64
+# Dromite 0.21 for Android ARM64
+
+On phones, Library groups history, downloads, bookmarks and available recent tabs.
+Submenus use the current panel at widths below 600 dp. Appearance now contains
+Canvas, including a system color toggle and individual palette choices.
+Android 12 and later supply the system accent colors. Filter descriptions and
+the GitHub catalog now use the same themed surfaces as settings.
+
+## 0.20
 
 The standard phone page menu keeps History, Downloads and Bookmarks at the
 top level. More tools holds tab grouping, recent tabs, bookmark all,
@@ -252,7 +260,7 @@ maintainer's private key and the 0.17 reference build are not in Git.
 The following step is for the maintainer's existing checkout only.
 On Windows run `pwsh -File expressive/native/package-ui.ps1` after a successful
 build. This exports ChromePublic.apk from CrLabsAndroid and signs a new copy
-at .local/Dromite-0.20-arm64.apk. It verifies the package, version, certificate
+at .local/Dromite-0.21-arm64.apk. It verifies the package, version, certificate
 digest and 16 KiB zip alignment. The local 0.17 APK provides the signing and provider baseline. check-ui.py checks layouts and classes, icons,
 preferences and filter keys. These checks do not establish device behavior.
 Keep the keystore private. The public 0.17 artifact is a development preview.

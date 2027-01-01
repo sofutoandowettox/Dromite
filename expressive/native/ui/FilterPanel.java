@@ -181,9 +181,20 @@ public final class FilterPanel {
         label.setPaddingRelative(t.px(12), 0, t.px(6), 0);
         label.setTypeface(Typeface.create("sans-serif-medium", 0));
         label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        String detail = main ? tr("Обычные и приватные вкладки", "Regular and private tabs")
+                : bit == ADS ? tr("Запросы к рекламным сетям", "Ad network requests")
+                : bit == PRIVACY ? tr("Аналитика и отслеживание", "Analytics and tracking")
+                : tr("Импортировано правил: ", "Imported rules: ") + ListImport.count();
+        LinearLayout captions = new LinearLayout(c);
+        captions.setOrientation(LinearLayout.VERTICAL);
+        captions.addView(label);
+        TextView hint = text(detail, 14, t.muted);
+        hint.setPaddingRelative(t.px(12), t.px(3), t.px(6), 0);
+        hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        captions.addView(hint);
+        row.addView(captions, new LinearLayout.LayoutParams(0, -2, 1));
         MaterialSwitch sw = new MaterialSwitch(c);
-        sw.setContentDescription(main ? name + tr(", все вкладки", ", all tabs") : name);
+        sw.setContentDescription(name + ", " + detail);
         badge.set(main ? choice != 0 : (choice & bit) != 0);
         sw.setChecked(main ? choice != 0 : (choice & bit) != 0);
         sw.setMinHeight(t.px(48));
@@ -283,7 +294,7 @@ public final class FilterPanel {
         if (user != null) user.setChecked((choice & USER) != 0);
         refreshing = false;
         status.setText((pending() ? tr("После перезапуска: ", "After restart: ")
-                : tr("Включено групп: ", "Enabled groups: ")) + Integer.bitCount(choice)
+                : tr("Активные группы: ", "Active groups: ")) + Integer.bitCount(choice)
                 + " / " + Integer.bitCount(available()));
         boolean show = pending();
         boolean entering = show && restart.getVisibility() == View.GONE;
@@ -343,7 +354,7 @@ public final class FilterPanel {
             tools.addView(remove, t.px(48), t.px(48));
         }
         add(tools, custom ? 12 : 18);
-        user = custom ? toggle(USER, Marks.SLIDERS, tr("Правила: ", "Rules: ") + ListImport.count()) : null;
+        user = custom ? toggle(USER, Marks.SLIDERS, tr("Мои фильтры", "My filters")) : null;
         if (custom) {
             if (ListImport.hasFiles()) add(text(ListImport.fileNames().isEmpty()
                     ? tr("Файлы TXT", "TXT files") : ListImport.fileNames(), 14, t.muted), 8);
@@ -361,6 +372,8 @@ public final class FilterPanel {
         clean.setBackground(t.ripple(t.pill(t.card, 24)));
         clean.setOnCheckedChangeListener((v, on) ->
                 prefs().edit().putBoolean("dromite.clearurls", on).apply());
+        clean.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        clean.setMinWidth(0);
         add(clean, 16);
         restart = text(tr("Перезапустить и применить", "Restart to apply"), 16, t.onPrimary);
         restart.setTypeface(Typeface.create("sans-serif-medium", 0));

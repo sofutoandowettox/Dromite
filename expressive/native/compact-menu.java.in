@@ -13,7 +13,7 @@
             int id = item.model.get(AppMenuItemProperties.MENU_ITEM_ID);
             if (id == R.id.add_tab_to_new_group_menu_id || id == R.id.add_tab_to_group_menu_id
                     || id == R.id.quick_delete_menu_id || id == R.id.bookmark_all_tabs_menu_id
-                    || id == R.id.recent_tabs_menu_id || id == R.id.extensions_menu_menu_id
+                    || id == R.id.add_to_group_menu_id || id == R.id.extensions_menu_menu_id
                     || id == R.id.view_source_id || id == R.id.exit_id) {
                 extras.add(item);
             } else if (id != R.id.ntp_customization_id && id != R.id.quick_delete_divider_line_id) {

@@ -118,7 +118,7 @@ public final class ListImport {
         return "TXT";
     }
 
-    static boolean hasFiles() { return prefs().getInt(LOCAL, 0) > 0; }
+    static boolean hasFiles() { return prefs().getInt(LOCAL, 0) > 1; }
 
     private static final String ADAWAY = "https://raw.githubusercontent.com/AdAway/adaway.github.io/master/hosts.txt";
     private static final String EASYPRIVACY = "https://raw.githubusercontent.com/easylist/easylist/master/easyprivacy/easyprivacy_trackingservers_thirdparty.txt";
@@ -131,13 +131,21 @@ public final class ListImport {
 
     void links() {
         EditText input = new EditText(context());
-        input.setMinLines(3);
+        input.setMinLines(2);
         input.setMaxLines(7);
         input.setHint("https://github.com/…/blob/main/filters.txt");
         LinearLayout form = new LinearLayout(context());
         form.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (20 * context().getResources().getDisplayMetrics().density);
-        form.setPadding(pad, 0, pad, 0);
+        Theme t = new Theme(form);
+        int pad = t.px(20);
+        form.setPadding(pad, pad, pad, pad);
+        TextView title = new TextView(context());
+        title.setText(tr("Каталог фильтров", "Filter catalog"));
+        title.setTextSize(24);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
+        title.setTextColor(t.ink);
+        title.setPadding(0, 0, 0, pad);
+        form.addView(title);
         Set<String> selected = new LinkedHashSet<>(Arrays.asList(urls().split("\n")));
         Set<String> catalog = new LinkedHashSet<>(Arrays.asList(ADAWAY, EASYPRIVACY));
         catalog.addAll(selected);
@@ -148,8 +156,29 @@ public final class ListImport {
             box.setText(label(url));
             box.setChecked(selected.contains(url));
             boxes.put(url, box);
-            form.addView(box);
+            box.setTextSize(16);
+            box.setTextColor(t.ink);
+            box.setMinHeight(t.px(62));
+            box.setPaddingRelative(t.px(12), t.px(10), t.px(12), t.px(10));
+            box.setButtonTintList(android.content.res.ColorStateList.valueOf(t.primary));
+            box.setOnCheckedChangeListener((v, checked) ->
+                    v.setBackground(t.ripple(t.pill(checked ? t.secondary : t.card, checked ? 24 : 12))));
+            box.setBackground(t.ripple(t.pill(box.isChecked() ? t.secondary : t.card, box.isChecked() ? 24 : 12)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = t.px(4);
+            form.addView(box, lp);
         }
+        TextView caption = new TextView(context());
+        caption.setText(tr("GitHub, до 6 источников, по одному в строке",
+                "GitHub, up to 6 sources, one per line"));
+        caption.setTextColor(t.primary);
+        caption.setTextSize(14);
+        caption.setPadding(0, pad, 0, t.px(8));
+        form.addView(caption);
+        input.setBackground(t.pill(t.card, 20));
+        input.setTextColor(t.ink);
+        input.setHintTextColor(t.muted);
+        input.setPadding(pad, pad, pad, pad);
         form.addView(input);
         ScrollView scroll = new ScrollView(context());
         scroll.addView(form);
@@ -158,18 +187,38 @@ public final class ListImport {
                 android.text.InputType.TYPE_CLASS_TEXT
                         | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
                         | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        AlertDialog d =
-                new AlertDialog.Builder(context())
-                        .setTitle(tr("Списки с GitHub", "GitHub lists"))
-                        .setMessage(tr(
-                                "Отметьте списки или вставьте ссылки по одной в строке. До 6 источников.",
-                                "Select lists or paste GitHub links below, one per line. Up to 6 sources."))
-                        .setView(scroll)
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(tr("Загрузить", "Load"), null)
-                        .create();
+        android.app.Dialog d = new android.app.Dialog(context());
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout actions = new LinearLayout(context());
+        TextView back = new TextView(context()), loadButton = new TextView(context());
+        back.setText(android.R.string.cancel);
+        loadButton.setText(tr("Загрузить", "Load"));
+        for (TextView button : new TextView[]{back, loadButton}) {
+            button.setTextSize(16);
+            button.setGravity(android.view.Gravity.CENTER);
+            button.setMinHeight(t.px(54));
+            button.setTextColor(button == back ? t.primary : t.onPrimary);
+            button.setBackground(t.ripple(t.pill(button == back ? t.card : t.primary, 27)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            if (button == loadButton) lp.setMarginStart(t.px(8));
+            actions.addView(button, lp);
+            t.press(button);
+        }
+        actions.setPadding(0, pad, 0, 0);
+        form.addView(actions);
+        scroll.setBackground(t.shape(t.surface, 34, 34, 0, 0));
+        scroll.setClipToOutline(true);
+        d.setContentView(scroll);
+        android.view.Window window = d.getWindow();
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        window.setGravity(android.view.Gravity.BOTTOM);
+        window.setLayout(Math.min(t.px(560), context().getResources().getDisplayMetrics().widthPixels), -2);
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        d.setOnCancelListener(v -> reopen());
+        back.setOnClickListener(v -> d.cancel());
         d.show();
-        d.getButton(AlertDialog.BUTTON_POSITIVE)
+        t.rise(scroll, 0);
+        loadButton
                 .setOnClickListener(
                         v -> {
                             Set<String> normalized = new LinkedHashSet<>();
@@ -265,6 +314,7 @@ public final class ListImport {
     private static void keepPart(ListText list, String rev, boolean local) throws IOException {
         if (rev.isEmpty()) return;
         int split = prefs().getInt(LOCAL, 0);
+        if (split == 1) split = 0;
         File f = file(rev);
         int size = (int) f.length();
         if (split < 0 || split > size || size <= 0 || size > ListText.LIMIT)
@@ -308,7 +358,7 @@ public final class ListImport {
                                     list.read(in);
                                 }
                             }
-                        int split = list.encode().length;
+                        int split = list.rules.isEmpty() ? 0 : list.encode().length;
                         if (links == null) keepPart(list, old, false);
                         else if (!links.isEmpty()) for (String link : links.split("\n")) download(link, list);
                         byte[] data = list.rules.isEmpty() ? new byte[0] : list.encode();
@@ -319,7 +369,7 @@ public final class ListImport {
                                     finish();
                                     if (!ready() || !old.equals(revision())) return;
                                     boolean replacing = links == null
-                                            ? prefs().getInt(LOCAL, 0) > 0 : !urls().isEmpty();
+                                            ? prefs().getInt(LOCAL, 0) > 1 : !urls().isEmpty();
                                     String source = "".equals(links)
                                             ? tr("Удалить списки GitHub?", "Remove GitHub lists?")
                                             : links == null

@@ -1,7 +1,7 @@
 ![Dromite — An expressive browser for Android](docs/dromite/cover.svg)
 
 <p align="center">
-  <a href="https://github.com/sofutoandowettox/Dromite/releases/tag/v0.20"><strong>Download the Android preview</strong></a> &nbsp; / &nbsp;
+  <a href="https://github.com/sofutoandowettox/Dromite/releases/tag/v0.21"><strong>Download the Android preview</strong></a> &nbsp; / &nbsp;
   <a href="README.ru.md">По-русски</a> &nbsp; / &nbsp;
   <a href="expressive/native/README.md">Build from source</a> &nbsp; / &nbsp;
   <a href="https://github.com/uazo/cromite">Upstream</a>
@@ -9,7 +9,7 @@
 
 Dromite is an independent Android fork of [Cromite](https://github.com/uazo/cromite). Pick a palette, shape the new tab page around the shortcuts you use, and decide which network filters run in your browser.
 
-**0.20 preview**  |  Android 10+  |  ARM64  |  Chromium 153.0.8010.37  |  `org.dromite.browser`
+**0.21 preview**  |  Android 10+  |  ARM64  |  Chromium 153.0.8010.37  |  `org.dromite.browser`
 
 ## A closer look
 
@@ -30,13 +30,17 @@ Dromite is an independent Android fork of [Cromite](https://github.com/uazo/crom
 
 The Rust filter covers eligible subresource requests. It does not implement the full uBlock Origin extension, cosmetic filtering or scriptlets. Regular and private tabs share the filter selection. Restart the browser after changing lists.
 
+## New in 0.21
+
+Library brings history, downloads and bookmarks together. Phone menus navigate within one panel. Canvas is now part of Appearance, with system wallpaper colors and individual palettes. The filter catalog, protection descriptions and focused address bar have been refreshed.
+
 ## New in 0.20
 
 Dromite Pulse manages inactive tabs. Canvas offers presets and control over the new tab page. The filter catalog supports optional AdAway and EasyPrivacy lists, and opt-in ClearURLs removes selected tracking parameters from supported navigations. The menu and settings have been redesigned.
 
-## Try 0.20
+## Try 0.21
 
-1. Download [Dromite-0.20-arm64.apk](https://github.com/sofutoandowettox/Dromite/releases/download/v0.20/Dromite-0.20-arm64.apk) and compare its SHA-256 with the checksum on the release page.
+1. Download [Dromite-0.21-arm64.apk](https://github.com/sofutoandowettox/Dromite/releases/download/v0.21/Dromite-0.21-arm64.apk) and compare its SHA-256 with the checksum on the release page.
 2. Install the APK on an ARM64 Android device. Dromite uses a separate profile from Cromite.
 3. Open **Settings → Personalization** or **Settings → Ads and trackers**.
 

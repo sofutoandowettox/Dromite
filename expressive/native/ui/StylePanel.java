@@ -33,6 +33,8 @@ public final class StylePanel {
     private final int[] flags = {StyleOptions.CLOCK, StyleOptions.DIAL, StyleOptions.SEARCH, StyleOptions.BOOKMARKS, StyleOptions.DOWNLOADS};
     private StyleOptions draft = Theme.current();
     private boolean syncing;
+    private final MaterialSwitch wallpaper;
+    private int lastPalette = 1;
 
     private String tr(String ru, String en) { return base.ru ? ru : en; }
     private int px(float n) { return base.px(n); }
@@ -121,7 +123,24 @@ public final class StylePanel {
             weighted(presets, tile);
         }
         add(presets, 5);
-        heading(tr("Палитра", "Palette"));
+        heading(tr("Цвета Material", "Material colors"));
+        MaterialSwitch dynamic = new MaterialSwitch(c);
+        dynamic.setText(android.os.Build.VERSION.SDK_INT >= 31
+                ? tr("Цвета телефона и обоев", "Phone and wallpaper colors")
+                : tr("Стандартные цвета", "Default colors"));
+        dynamic.setTextColor(base.ink);
+        dynamic.setTextSize(16);
+        dynamic.setMinHeight(px(58));
+        dynamic.setPaddingRelative(px(16), 0, px(14), 0);
+        dynamic.setBackground(base.ripple(base.pill(base.secondary, 24)));
+        dynamic.setOnCheckedChangeListener((v, on) -> {
+            if (syncing) return;
+            draft = new StyleOptions((draft.encode() & ~7) | (on ? 0 : lastPalette));
+            refresh(true);
+        });
+        wallpaper = dynamic;
+        add(dynamic, 6);
+        heading(tr("Свой цвет", "Custom color"));
         group(0, base.ru ? new String[]{"Системная","Сирень","Мята","Закат","Океан"}
                          : new String[]{"System","Lilac","Mint","Sunset","Ocean"});
         heading(tr("Углы", "Corners"));
@@ -189,7 +208,7 @@ public final class StylePanel {
                 draft = new StyleOptions((draft.encode() & ~(mask << shift)) | (option << shift));
                 refresh(true);
             });
-            weighted(row, v);
+            if (index != 0 || i != 0) weighted(row, v);
         }
     }
 
@@ -219,6 +238,8 @@ public final class StylePanel {
             }
         }
         syncing = true;
+        if (draft.palette != 0) lastPalette = draft.palette;
+        wallpaper.setChecked(draft.palette == 0);
         for (int i = 0; i < flags.length; ++i) switches[i].setChecked(draft.visible(flags[i]));
         switches[1].setEnabled(draft.visible(StyleOptions.CLOCK));
         syncing = false;

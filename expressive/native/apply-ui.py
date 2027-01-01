@@ -55,12 +55,7 @@ def settings():
         android:order="85"
         android:title="Dromite"/>
 </PreferenceScreen>''')
-    if 'android:key="dromite_style"' not in xml:
-        xml=xml.replace('</PreferenceScreen>', '''    <org.chromium.components.browser_ui.settings.ChromeBasePreference
-        android:key="dromite_style"
-        android:order="65"
-        android:title="Personalization"/>
-</PreferenceScreen>''')
+    xml=re.sub(r'    <[^<>]*android:key="dromite_style"[^<>]*/>\s*\n', '', xml)
     if 'android:key="dromite_pulse"' not in xml:
         xml=xml.replace('</PreferenceScreen>', '''    <org.chromium.components.browser_ui.settings.ChromeBasePreference
         android:key="dromite_pulse"
@@ -70,14 +65,14 @@ def settings():
     if 'android:key="dromite_section"' not in xml:
         xml = xml.replace('</PreferenceScreen>', '    <PreferenceCategory android:key="dromite_section" android:order="1" android:title="Dromite"/>\n</PreferenceScreen>')
     order = {k:10*i for i,k in enumerate([k for group,_,items in groups for k in [group,*items.split()]],1)}
-    order.update(dromite_section=1, dromite_style=2, dromite_filters=3, dromite_pulse=4)
+    order.update(dromite_section=1, appearance=2, dromite_filters=3, dromite_pulse=4)
     titles = {k:title for k,title,_ in groups}
     def update(m):
         node=m[0]
         key=re.search(r'android:key="([^"]+)"',node)[1]
         if key in order:
             node=re.sub(r'android:order="\d+"',f'android:order="{order[key]}"',node)
-        if key == 'dromite_style':
+        if key == 'appearance':
             node = node.replace('android:title="Personalization"', 'android:title="Dromite Canvas"')
         if key in titles:
             node=re.sub(r'android:title="[^"]+"',f'android:title="@string/{titles[key]}"',node)
@@ -129,10 +124,20 @@ if 'mDromiteImport =' not in source:
 put(main,source)
 after(main,'SettingsUtils.addPreferencesFromResource(this, R.xml.main_preferences);',
       'mDromiteImport.bind(findPreference("dromite_filters"));')
+bind='org.chromium.chrome.browser.expressive.StylePanel.bind(findPreference("dromite_style"));'
+put(main,main.read_text().replace('        '+bind+'\n',''))
 after(main,'mDromiteImport.bind(findPreference("dromite_filters"));',
-      'org.chromium.chrome.browser.expressive.StylePanel.bind(findPreference("dromite_style"));')
-after(main,'org.chromium.chrome.browser.expressive.StylePanel.bind(findPreference("dromite_style"));',
       'org.chromium.chrome.browser.expressive.PulsePanel.bind(findPreference("dromite_pulse"));')
+appearance=chrome/'java/res/xml/appearance_preferences.xml'
+xml=appearance.read_text()
+if 'android:key="dromite_style"' not in xml:
+    at=xml.index('    <Preference\n')
+    put(appearance,xml[:at]+'    <Preference android:key="dromite_style" android:order="-1" android:title="Dromite Canvas" />\n'+xml[at:])
+after(chrome/'java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java',
+      'SettingsUtils.addPreferencesFromResource(this, R.xml.appearance_preferences);',bind)
+popup=src/'chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java'
+put(popup,popup.read_text().replace('/* drillDownOverrideValue= */ null);',
+    '/* drillDownOverrideValue= */ contentView.getResources().getConfiguration().screenWidthDp < 600 ? Boolean.TRUE : null);'))
 for path, entries in layouts.items():
     layout(src/path,*entries)
 settings()
@@ -151,10 +156,12 @@ if 'compactDromiteMenu(modelList' not in source:
     anchor = '                    List<ListItem> submenuItems = new ArrayList<>();'
     index = source.index(anchor, source.index(start))
     source = source[:index] + source[index:].replace(anchor, anchor.replace('<>();', '<>(extras);'), 1)
+if 'dromiteLibrary(modelList);' not in source:
+    source=source.replace('compactDromiteMenu(modelList, currentTab);','compactDromiteMenu(modelList, currentTab);\n            dromiteLibrary(modelList);')
 begin = source.find('    private void compactDromiteMenu(')
 if begin < 0:
     begin = source.index(start)
-put(menu, source[:begin] + (here/'compact-menu.java.in').read_text() + '\n' + source[source.index(start):])
+put(menu, source[:begin] + (here/'compact-menu.java.in').read_text() + '\n' + (here/'library.java.in').read_text() + '\n' + source[source.index(start):])
 tab = chrome / 'java/src/org/chromium/chrome/browser/tab/TabImpl.java'
 source = tab.read_text()
 anchor = '            GURL fixedUrl = UrlFormatter.fixupUrl(params.getUrl());'

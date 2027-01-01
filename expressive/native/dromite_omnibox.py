@@ -58,15 +58,18 @@ def install(src, put):
     # Accent is drawn inside the same effective bounds as the URL surface.
     # Preserve the specialized hairline, security icon and search engine logo.
     bg=omni/'LocationBarBackgroundDrawable.java'
+    put(bg, bg.read_text().replace("mDromiteFocusInk.setStyle(Style.STROKE);", "mDromiteFocusInk.setStyle(Style.FILL);")
+        .replace("        mDromiteFocusInk.setStrokeWidth(1.6f * density);\n", "")
+        .replace("215 * Math.min", "48 * Math.min"))
     anchor='    private float mCornerRadiusPx;'
+
     patch(bg,anchor,anchor+'''
     private final Paint mDromiteFocusInk = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public void setDromiteFocus(int accent, float fraction, float density) {
-        mDromiteFocusInk.setStyle(Style.STROKE);
-        mDromiteFocusInk.setStrokeWidth(1.6f * density);
+        mDromiteFocusInk.setStyle(Style.FILL);
         mDromiteFocusInk.setColor(accent);
-        mDromiteFocusInk.setAlpha(Math.round(215 * Math.min(1f, Math.max(0f, fraction))));
+        mDromiteFocusInk.setAlpha(Math.round(48 * Math.min(1f, Math.max(0f, fraction))));
     }''')
     patch(bg,'        mBackgroundGradient.mutate();','''        mBackgroundGradient.mutate();
         mDromiteFocusInk.setAlpha(0);''')
@@ -75,10 +78,11 @@ def install(src, put):
             canvas.drawPath(mHairlinePath, mDromiteFocusInk);
         }''')
     toolbar=root.parent/'toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java'
+    put(toolbar, toolbar.read_text().replace("int focusedRadius = Math.round(16f * density);", "int focusedRadius = Math.round(30f * density);"))
     patch(toolbar,'''        int focusedRadius =
                 getResources()
                         .getDimensionPixelSize(R.dimen.omnibox_suggestion_bg_round_corner_radius);''','''        float density = getResources().getDisplayMetrics().density;
-        int focusedRadius = Math.round(16f * density);
+        int focusedRadius = Math.round(30f * density);
         if (!isLocationBarShownInNtp()) nonFocusedRadius = Math.round(24f * density);
         boolean darkSurface = isIncognito() || (getResources().getConfiguration().uiMode & 48) == 32;
         int accent = darkSurface ? 0xffcbbaff : 0xff5d4891;

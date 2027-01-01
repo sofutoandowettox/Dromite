@@ -282,7 +282,7 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
                     TextView heading = (TextView) row;
                     heading.setTextColor(t.primary);
                     heading.setTypeface(Typeface.create("sans-serif-medium", 0));
-                    heading.setTextSize(17);
+                    heading.setTextSize(16);
                     heading.setPaddingRelative(t.px(22), t.px(18), t.px(16), t.px(8));
                     heading.setLetterSpacing(.012f);
                 }
@@ -312,7 +312,7 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
             seen.put(row, key);
             title.setTextColor(t.ink);
             title.setTypeface(Typeface.create("sans-serif-medium", 0));
-            title.setTextSize(feature ? 18 : 16);
+            title.setTextSize(16);
             TextView subtitle = row.findViewById(android.R.id.summary);
             if (subtitle != null) {
                 subtitle.setTextColor(t.muted);
@@ -346,7 +346,7 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
                 int color = feature ? (kind == Marks.PULSE ? t.tertiary : t.secondary) : t.card;
                 background(row, t.ripple(new InsetDrawable(t.shape(color, top, top, bottom, bottom),
                         t.px(10), t.px(1), t.px(10), t.px(1))));
-                row.setMinimumHeight(t.px(feature ? 76 : 64));
+                row.setMinimumHeight(t.px(66));
             }
             if (badge) row.setForeground(t.badge(row, kind, warm));
             else if (old != null && (old & 2048) != 0) row.setForeground(null);

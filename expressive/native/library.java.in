@@ -1,0 +1,23 @@
+    private void dromiteLibrary(ModelList menu) {
+        List<ListItem> items = new ArrayList<>();
+        int first = -1;
+        for (int i = 0; i < menu.size(); i++) {
+            ListItem item = menu.get(i);
+            int id = item.model.get(AppMenuItemProperties.MENU_ITEM_ID);
+            if (id == R.id.open_history_menu_id || id == R.id.downloads_menu_id
+                    || id == R.id.all_bookmarks_menu_id || id == R.id.recent_tabs_menu_id) {
+                if (first < 0) first = i;
+                items.add(item);
+            }
+        }
+        if (items.size() < 2) return;
+        for (ListItem item : items) menu.remove(item);
+        PropertyModel library = AppMenuItemUtils.buildModelForMenuItemWithSubmenu(
+                mContext, getAppMenuItemTheme(), R.id.history_parent_menu_id,
+                R.string.menu_bookmark_all_tabs, R.drawable.ic_folder_blue_24dp,
+                () -> new ArrayList<>(items), isMenuIconAtStart());
+        library.set(AppMenuItemProperties.TITLE,
+                mContext.getResources().getConfiguration().getLocales().get(0)
+                        .getLanguage().equals("ru") ? "Библиотека" : "Library");
+        menu.add(first, new ListItem(AppMenuHandler.AppMenuItemType.MENU_ITEM_WITH_SUBMENU, library));
+    }

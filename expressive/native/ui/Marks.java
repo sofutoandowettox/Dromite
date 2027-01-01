@@ -364,7 +364,7 @@ final class Marks {
         else if (id == R.id.quick_delete_menu_id) kind = TRASH;
         else if (id == R.id.add_tab_to_new_group_menu_id || id == R.id.add_tab_to_group_menu_id) kind = GROUP;
         else if (id == R.id.recent_tabs_menu_id) kind = TABS;
-        else if (id == R.id.bookmark_all_tabs_menu_id) kind = FOLDER;
+        else if (id == R.id.history_parent_menu_id || id == R.id.bookmark_all_tabs_menu_id) kind = FOLDER;
         else if (id == R.id.more_tools_menu_id) kind = TOOLS;
         else if (id == R.id.ntp_customization_id) kind = PALETTE;
         else if (id == R.id.exit_id) kind = EXIT;

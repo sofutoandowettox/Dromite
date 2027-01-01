@@ -5,6 +5,13 @@ import tempfile
 from pathlib import Path
 
 method = (Path(__file__).resolve().parents[1] / 'compact-menu.java.in').read_text()
+library = (Path(__file__).resolve().parents[1] / 'library.java.in').read_text(encoding="utf-8")
+# Substitute only Chromium's resource-dependent construction of the parent row.
+method += library[:library.index('        PropertyModel library')] + """
+        moved = items;
+        menu.add(first, new ListItem(R.id.history_parent_menu_id));
+    }
+"""
 ids = sorted(set(re.findall(r'R.id.(\w+)', method)))
 fields = ','.join(f'{name}={index+1}' for index, name in enumerate(ids))
 code = """
@@ -31,7 +38,7 @@ class Menu {
         Menu test = new Menu();
         ModelList menu = new ModelList();
         ListItem history = new ListItem(-1), settings = new ListItem(-2);
-        ListItem exit = new ListItem(R.id.exit_id), group = new ListItem(R.id.add_tab_to_group_menu_id);
+        ListItem exit = new ListItem(R.id.exit_id), group = new ListItem(R.id.add_to_group_menu_id);
         menu.addAll(List.of(group, history, settings, exit));
         test.compactDromiteMenu(menu, null);
         assert menu.size() == 4 && test.moved == null;
@@ -42,6 +49,18 @@ class Menu {
         assert menu.size() == 3 && menu.get(0) == history && menu.get(2) == settings;
         assert menu.get(1).model.id == R.id.more_tools_menu_id;
         assert test.moved.equals(List.of(group, exit));
+        ListItem downloads = new ListItem(R.id.downloads_menu_id);
+        ListItem bookmarks = new ListItem(R.id.all_bookmarks_menu_id);
+        ListItem recent = new ListItem(R.id.recent_tabs_menu_id);
+        menu.clear();
+        menu.addAll(List.of(settings, downloads));
+        test.dromiteLibrary(menu);
+        assert menu.equals(List.of(settings, downloads));
+        menu.addAll(List.of(bookmarks, recent, exit));
+        test.dromiteLibrary(menu);
+        assert menu.size() == 3 && menu.get(0) == settings && menu.get(2) == exit;
+        assert menu.get(1).model.id == R.id.history_parent_menu_id;
+        assert test.moved.equals(List.of(downloads, bookmarks, recent));
     }
 }
 """.replace('FIELDS', fields).replace('METHOD', method.replace('@Nullable ', ''))
